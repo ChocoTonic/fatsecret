@@ -48,6 +48,7 @@ class MemberWebFacadeSettings(BaseModel):
     database_path: Path = Path("fatsecret-member-facade.sqlite3")
     username: str | None = None
     password: SecretStr | None = None
+    login_identifier: SecretStr | None = None
     client_timeout: float = Field(default=30, gt=0)
     client_retries: bool = True
     wait_on_rate_limit: bool = True
@@ -74,6 +75,7 @@ class MemberWebFacadeSettings(BaseModel):
             or os.environ.get("FATSECRET_FACADE_DB", "fatsecret-member-facade.sqlite3"),
             username=os.environ.get("FATSECRET_USERNAME"),
             password=os.environ.get("FATSECRET_PASSWORD"),
+            login_identifier=os.environ.get("FATSECRET_LOGIN_IDENTIFIER"),
             client_timeout=os.environ.get("FATSECRET_WEB_TIMEOUT", "30"),
             client_retries=_environment_bool("FATSECRET_WEB_RETRIES", True),
             wait_on_rate_limit=_environment_bool(
@@ -194,6 +196,9 @@ def create_app(
             return FatsecretWebClient(
                 config.username,
                 config.password.get_secret_value(),
+                login_identifier=config.login_identifier.get_secret_value()
+                if config.login_identifier
+                else None,
                 timeout=config.client_timeout,
                 retries=config.client_retries,
                 wait_on_rate_limit=config.wait_on_rate_limit,

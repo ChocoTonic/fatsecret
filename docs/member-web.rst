@@ -15,6 +15,10 @@ variables or an operating-system secret store.
 Python client
 -------------
 
+Pass the member name displayed on signed-in pages as ``username``. If you
+sign in with a different identifier, pass it as ``login_identifier``. When
+omitted, the client also uses ``username`` to sign in.
+
 .. code-block:: python
 
    from fatsecret import FatsecretWebClient, WebIngredientWrite, WebRecipeWrite
@@ -101,6 +105,9 @@ Configure one member account and a separate facade bearer token::
    export FATSECRET_FACADE_TOKEN=a-long-random-api-token
    export FATSECRET_FACADE_DB=/var/lib/fatsecret/member-facade.sqlite3
    fatsecret-member-api
+
+If the sign-in identifier differs from ``FATSECRET_USERNAME``, also set
+``FATSECRET_LOGIN_IDENTIFIER`` before launching the facade.
 
 FatSecret credentials are server-managed. Never include them in HTTP or MCP
 request bodies. The facade binds to ``127.0.0.1:8000`` by default; place an
