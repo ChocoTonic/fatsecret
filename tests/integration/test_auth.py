@@ -2,8 +2,11 @@ import os
 
 import pytest
 from dotenv import load_dotenv
+from requests import RequestException
 
 from fatsecret import Fatsecret
+
+pytestmark = pytest.mark.integration
 
 # Load environment variables
 if not os.getenv("GITHUB_ACTIONS"):
@@ -40,12 +43,17 @@ class TestAuthenticationSuccess:
         if not all(valid_credentials.values()):
             pytest.skip("Missing required environment variables for authentication")
 
-        result = Fatsecret.fatsecret_authenticate(
-            valid_credentials["username"],
-            valid_credentials["password"],
-            valid_credentials["consumer_key"],
-            valid_credentials["consumer_secret"],
-        )
+        try:
+            result = Fatsecret.fatsecret_authenticate(
+                valid_credentials["username"],
+                valid_credentials["password"],
+                valid_credentials["consumer_key"],
+                valid_credentials["consumer_secret"],
+            )
+        except RequestException as error:
+            status = error.response.status_code if error.response is not None else None
+            reason = f"HTTP {status}" if status is not None else type(error).__name__
+            pytest.fail(f"Live OAuth authentication failed ({reason})", pytrace=False)
 
         assert (
             result is not None
