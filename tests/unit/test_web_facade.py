@@ -169,6 +169,7 @@ def test_facade_settings_load_operational_configuration_from_env(monkeypatch, tm
     monkeypatch.setenv("FATSECRET_FACADE_TOKEN", "token")
     monkeypatch.setenv("FATSECRET_USERNAME", "member")
     monkeypatch.setenv("FATSECRET_PASSWORD", "secret")
+    monkeypatch.setenv("FATSECRET_LOGIN_IDENTIFIER", "member@example.test")
     monkeypatch.setenv("FATSECRET_FACADE_DB", str(tmp_path / "state.sqlite3"))
     monkeypatch.setenv("FATSECRET_WEB_TIMEOUT", "12.5")
     monkeypatch.setenv("FATSECRET_WEB_RETRIES", "false")
@@ -188,9 +189,31 @@ def test_facade_settings_load_operational_configuration_from_env(monkeypatch, tm
     assert settings.host == "0.0.0.0"
     assert settings.port == 9000
     assert settings.database_path == tmp_path / "state.sqlite3"
+    assert settings.login_identifier.get_secret_value() == "member@example.test"
     assert "bearer_token='token'" not in repr(settings)
     assert "password='secret'" not in repr(settings)
-    assert repr(settings).count("SecretStr('**********')") == 2
+    assert "member@example.test" not in repr(settings)
+
+
+def test_facade_forwards_login_identifier_and_member_name(monkeypatch, tmp_path):
+    credentials = []
+
+    def client_factory(username, password, *, login_identifier, **options):
+        credentials.append((username, login_identifier))
+        return FakeClient()
+
+    monkeypatch.setenv("FATSECRET_USERNAME", "member")
+    monkeypatch.setenv("FATSECRET_PASSWORD", "secret")
+    monkeypatch.setenv("FATSECRET_LOGIN_IDENTIFIER", "member@example.test")
+    monkeypatch.setattr("fatsecret.web.facade.FatsecretWebClient", client_factory)
+    app = create_app(bearer_token="test-token", database_path=tmp_path / "facade.sqlite3")
+
+    response = TestClient(app).get(
+        "/v1/member/recipes", headers={"Authorization": "Bearer test-token"}
+    )
+
+    assert response.status_code == 200
+    assert credentials == [("member", "member@example.test")]
 
 
 def test_facade_settings_reject_invalid_boolean(monkeypatch):

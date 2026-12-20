@@ -87,7 +87,8 @@ def test_parse_recipe_summaries_rejects_incomplete_page():
         FatsecretWebClient._parse_recipe_summaries(_cookbook_html(declared_count=3))
 
 
-def test_list_recipes_logs_in_and_fetches_cookbook():
+@pytest.mark.parametrize("login_identifier", [None, "member@example.test"])
+def test_list_recipes_logs_in_and_fetches_cookbook(login_identifier):
     session = Mock()
     session.headers = {}
     auth_url = "https://foods.fatsecret.com/Auth.aspx?pa=s"
@@ -100,14 +101,16 @@ def test_list_recipes_logs_in_and_fetches_cookbook():
         "<html><body>Hello member | Sign out</body></html>", cookbook_url
     )
 
-    client = FatsecretWebClient("member", "secret", session=session)
+    client = FatsecretWebClient(
+        "member", "secret", login_identifier=login_identifier, session=session
+    )
     recipes = client.list_recipes()
 
     assert len(recipes) == 2
     payload = session.post.call_args.kwargs["data"]
     assert payload["__VIEWSTATE"] == "state-value"
     assert payload["__VIEWSTATEGENERATOR"] == "generator-value"
-    assert payload["ctl00$ctl11$Logincontrol1$Name"] == "member"
+    assert payload["ctl00$ctl11$Logincontrol1$Name"] == (login_identifier or "member")
     assert payload["ctl00$ctl11$Logincontrol1$Password"] == "secret"
     assert session.get.call_count == 2
 

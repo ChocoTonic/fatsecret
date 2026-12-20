@@ -63,6 +63,9 @@ from .recipe_parser import (
 class FatsecretWebClient:
     """Cookie-authenticated client for one FatSecret member account.
 
+    Use `login_identifier` when the sign-in identifier differs from the
+    member username displayed on authenticated pages.
+
     Credentials are retained only in memory so an expired session can be
     authenticated again. Source them from environment variables or an OS
     keychain rather than passing them through an MCP tool invocation.
@@ -100,6 +103,7 @@ class FatsecretWebClient:
         username: str,
         password: str,
         *,
+        login_identifier: Optional[str] = None,
         session: Optional[requests.Session] = None,
         timeout: float = 30,
         retries: RetryPolicy = True,
@@ -116,6 +120,7 @@ class FatsecretWebClient:
             raise ValueError("default_retry_after must be greater than zero")
 
         self._username = username
+        self._login_identifier = login_identifier or username
         self._password = password
         self._session = session or requests.Session()
         self._session.headers.setdefault("User-Agent", _user_agent())
@@ -159,7 +164,7 @@ class FatsecretWebClient:
             **self._hidden_fields(soup),
             "__EVENTTARGET": "ctl00$ctl11$Logincontrol1$Login",
             "__EVENTARGUMENT": "",
-            "ctl00$ctl11$Logincontrol1$Name": self._username,
+            "ctl00$ctl11$Logincontrol1$Name": self._login_identifier,
             "ctl00$ctl11$Logincontrol1$Password": self._password,
             "ctl00$ctl11$Logincontrol1$CreatePersistentCookie": "on",
         }
